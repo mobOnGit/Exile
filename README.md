@@ -11,7 +11,9 @@ A personal leveling system for Android (installable PWA). Each day the System is
 
 ## How it works
 - **Daily quest:** one quest per stat plus one bonus quest. Clear all of them before the reset to earn bonus XP, +1 RES and +1 streak.
-- **Progression:** each quest's target = base + growth × (stat − 10), scaled by difficulty. Each completed quest gives its stat +1 and XP.
+- **Assessment:** on first run you enter your best push-ups, squats, sit-ups, plank and run. Daily targets start from those (half of it for running) and STR/END start higher. Untested exercises get a cautious estimate, and 0 takes an exercise out of the pool. Retake it any time from **Status → Profile**.
+- **Profile:** optional height and weight, stored only on the device.
+- **Progression:** each quest's target = baseline + growth × (stat − starting stat), scaled by difficulty. Each completed quest gives its stat +1 and XP.
 - **Penalty:** a missed day resets your streak, costs RES, and adds a doubled **penalty quest** to the next day.
 - **Levels and ranks:** E → D (Lv 10) → C (20) → B (35) → A (50) → S (75). Each level up gives 2 ability points.
 - **Extras:** 1 reroll per day, 1 rest day per 7 days (keeps your streak), built-in timer for timed quests, titles, a 16-week history heatmap, custom quests, and JSON export/import.

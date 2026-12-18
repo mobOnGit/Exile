@@ -261,6 +261,16 @@ select option { background: var(--panel-solid); }
 .awaken p { color: var(--muted); line-height: 1.5; margin: 0 0 18px; }
 .awaken input { text-align: center; margin-bottom: 14px; font-size: 18px; }
 
+/* ---------- Assessment ---------- */
+.test-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line-dim); }
+.test-row > span { flex: 1; min-width: 0; line-height: 1.2; }
+.test-row small { display: block; color: var(--muted); font-size: 13px; }
+.test-row input { width: 76px; flex: none; text-align: center; font-weight: 700; }
+.test-row em { width: 32px; flex: none; font-style: normal; color: var(--muted); font-size: 14px; }
+.test-row .btn { flex: none; white-space: nowrap; }
+.test-row + .note { margin-top: 12px; }
+.dim { color: var(--muted); font-weight: 500; }
+
 /* ---------- Tab bar ---------- */
 .tabbar {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 10;

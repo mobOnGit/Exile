@@ -38,7 +38,7 @@ const TEMPLATES = [
   { id: 'dips', name: 'Dips', stat: 'str', unit: 'reps', base: 5, per: 0.2, step: 1, max: 60, off: true },
 
   { id: 'run', name: 'Run', stat: 'end', unit: 'km', base: 1, per: 0.04, step: 0.5, max: 15 },
-  { id: 'walk', name: 'Walk', stat: 'end', unit: 'steps', base: 5000, per: 60, step: 500, max: 20000 },
+  { id: 'walk', name: 'Walk', stat: 'end', unit: 'steps', base: 5000, per: 60, step: 500, max: 20000, fixed: true },
   { id: 'burpees', name: 'Burpees', stat: 'end', unit: 'reps', base: 10, per: 0.3, step: 1, max: 100 },
   { id: 'jacks', name: 'Jumping jacks', stat: 'end', unit: 'reps', base: 30, per: 1, step: 5, max: 300 },
   { id: 'jumprope', name: 'Jump rope', stat: 'end', unit: 'min', base: 3, per: 0.1, step: 1, max: 30, off: true },
@@ -83,6 +83,17 @@ const TITLES = [
 // Smallest increment offered when logging progress, per unit.
 const LOG_STEP = { km: 0.5, steps: 500, words: 50, sec: 5 };
 
+// Assessment: what the player can do right now. `share` is how much of that best
+// effort becomes the daily target (the daily total may be split into sets).
+const TESTS = [
+  { id: 'pushups', name: 'Push-ups', ask: 'Most in one go', unit: 'reps', share: 1, max: 500 },
+  { id: 'squats', name: 'Squats', ask: 'Most in one go', unit: 'reps', share: 1, max: 1000 },
+  { id: 'situps', name: 'Sit-ups', ask: 'Most in one go', unit: 'reps', share: 1, max: 500 },
+  { id: 'plank', name: 'Plank', ask: 'Longest hold', unit: 'sec', share: 1, max: 1800 },
+  { id: 'run', name: 'Run', ask: 'Furthest without stopping', unit: 'km', share: 0.5, max: 100 },
+];
+const MAX_START_STAT = 40;
+
 const POINTS_PER_LEVEL = 2;
 const STAT_FLOOR = 10;
 
@@ -101,7 +112,7 @@ const totalDone = s => Object.values(s.mastery).reduce((a, b) => a + b, 0);
 
 /* ---------------- State ---------------- */
 let state = null;
-const ui = { tab: 'quests', sheet: null };
+const ui = { tab: 'quests', sheet: null, assess: null };
 
 function newState(name) {
   return {
@@ -111,8 +122,19 @@ function newState(name) {
     streak: 0, bestStreak: 0, pendingPenalty: false,
     today: null, history: {}, mastery: {},
     toggles: {}, custom: [], titles: [], activeTitle: null, log: [], timer: null,
-    settings: { resetHour: 0, difficulty: 'normal', sound: true, vibrate: true },
+    start: { str: 10, end: 10, int: 10, res: 10 }, // stat value at which each stat's targets equal their baseline
+    baseline: {}, assessment: null, assessOff: [],
+    profile: { heightCm: null, weights: [] },
+    settings: { resetHour: 0, difficulty: 'normal', sound: true, vibrate: true, units: 'metric' },
   };
+}
+
+// Fills in fields that saves from older versions don't have.
+function upgrade(data) {
+  const fresh = newState(data.name || 'Player');
+  return { ...fresh, ...data,
+    start: { ...fresh.start, ...data.start }, profile: { ...fresh.profile, ...data.profile },
+    settings: { ...fresh.settings, ...data.settings } };
 }
 
 function load() {
@@ -147,8 +169,10 @@ const pool = stat => allTemplates().filter(t => t.stat === stat && isEnabled(t))
 function targetFor(t, mult = 1) {
   if (t.unit === 'check') return 1;
   const d = DIFFICULTY[state.settings.difficulty] || DIFFICULTY.normal;
-  const raw = (t.base + t.per * Math.max(0, state.stats[t.stat] - STAT_FLOOR)) * d.mult * mult;
-  return roundTo(Math.min(raw, t.max * mult), t.step);
+  const base = state.baseline[t.id] ?? t.base;
+  const per = t.per * Math.min(1, base / t.base); // beginners progress in smaller steps
+  const raw = (base + per * Math.max(0, state.stats[t.stat] - state.start[t.stat])) * d.mult * mult;
+  return roundTo(Math.min(raw, Math.max(t.max, base * 1.5) * mult), t.step);
 }
 function xpFor(t) {
   const d = DIFFICULTY[state.settings.difficulty] || DIFFICULTY.normal;
@@ -159,8 +183,9 @@ function makeQuest(t) {
     target: targetFor(t), progress: 0, done: false, xp: xpFor(t) };
 }
 function makePenalty() {
-  const candidates = [...pool('str'), ...pool('end')].filter(t => t.unit !== 'check');
-  const t = candidates.length ? pick(candidates) : TEMPLATES[1];
+  const physical = [...pool('str'), ...pool('end')].filter(t => t.unit !== 'check');
+  const candidates = physical.length ? physical : STAT_KEYS.flatMap(pool);
+  const t = candidates.length ? pick(candidates) : tplById('walk');
   return { id: 'pen' + Math.random().toString(36).slice(2, 7), tplId: t.id, name: `Penalty: ${t.name}`,
     stat: t.stat, unit: t.unit, target: targetFor(t, 2), progress: 0, done: false, xp: 0, penalty: true };
 }
@@ -182,6 +207,84 @@ function generateDay(date) {
 
 function recordHistory(d) {
   state.history[d.date] = { done: d.quests.filter(q => q.done).length, total: d.quests.length, cleared: !!d.cleared, rest: !!d.rest };
+}
+
+/* ---------------- Assessment ---------------- */
+// results: { pushups: 50, ... }; a missing test is unknown, 0 means "can't do it yet".
+function applyAssessment(results) {
+  const ratios = { str: [], end: [] };
+  state.baseline = {};
+  state.assessOff.forEach(id => { delete state.toggles[id]; });
+  state.assessOff = [];
+  for (const test of TESTS) {
+    const best = results[test.id];
+    if (best == null) continue;
+    const t = tplById(test.id);
+    ratios[t.stat].push(best * test.share / t.base);
+    if (best > 0) state.baseline[t.id] = best * test.share;
+    else { state.toggles[t.id] = false; state.assessOff.push(t.id); }
+  }
+  for (const stat of ['str', 'end']) {
+    if (!ratios[stat].length) continue;
+    const avg = ratios[stat].reduce((a, b) => a + b, 0) / ratios[stat].length;
+    // Exercises that weren't tested get a cautious estimate from the ones that were.
+    const guess = avg > 1 ? Math.sqrt(avg) : Math.max(0.3, avg);
+    for (const t of TEMPLATES) {
+      if (t.stat === stat && !t.fixed && results[t.id] == null) state.baseline[t.id] = t.base * guess;
+    }
+    const start = clamp(Math.round(STAT_FLOOR + 8 * Math.log2(Math.max(1, avg))), STAT_FLOOR, MAX_START_STAT);
+    state.stats[stat] = Math.max(state.stats[stat], start);
+    state.start[stat] = state.stats[stat];
+  }
+  state.assessment = { date: dayKey(), results: { ...results } };
+  if (state.today) retargetToday();
+}
+
+// Applies new targets to today's untouched quests; finished or started ones stay as they are.
+function retargetToday() {
+  const d = state.today;
+  if (d.cleared || d.rest) return;
+  d.quests = d.quests.flatMap(q => {
+    const t = tplById(q.tplId);
+    if (q.done || q.progress > 0 || !t) return [q];
+    if (state.assessOff.includes(t.id)) {
+      if (q.penalty) return [makePenalty()];
+      const used = new Set(d.quests.map(x => x.tplId));
+      const options = pool(t.stat).filter(x => !used.has(x.id));
+      return options.length ? [makeQuest(pick(options))] : [];
+    }
+    return [{ ...q, target: targetFor(t, q.penalty ? 2 : 1), xp: q.penalty ? 0 : xpFor(t) }];
+  });
+  if (!d.quests.length) d.quests.push(makeQuest(tplById('walk')));
+}
+
+/* ---------------- Body profile (stored in metric, shown in the chosen units) ---------------- */
+const KG_PER_LB = 0.45359237;
+const num = v => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+const latestWeight = () => state.profile.weights.at(-1)?.kg ?? null;
+const showWeight = kg => (state.settings.units === 'imperial' ? `${fmt(kg / KG_PER_LB)} lb` : `${fmt(kg)} kg`);
+function showHeight(cm) {
+  if (state.settings.units !== 'imperial') return `${fmt(cm)} cm`;
+  const inches = Math.round(cm / 2.54);
+  return `${Math.floor(inches / 12)}′ ${inches % 12}″`;
+}
+function bodyToFields(cm, kg, units) {
+  const r = v => (v == null ? '' : String(Math.round(v * 10) / 10));
+  if (units !== 'imperial') return { cm: r(cm), kg: r(kg) };
+  const inches = cm == null ? null : Math.round(cm / 2.54);
+  return { ft: inches == null ? '' : String(Math.floor(inches / 12)), in: inches == null ? '' : String(inches % 12), lb: r(kg == null ? null : kg / KG_PER_LB) };
+}
+function bodyFromFields(v, units) {
+  if (units !== 'imperial') return { cm: num(v.cm), kg: num(v.kg) };
+  const ft = num(v.ft), inch = num(v.in), lb = num(v.lb);
+  return { cm: ft == null && inch == null ? null : ((ft || 0) * 12 + (inch || 0)) * 2.54, kg: lb == null ? null : lb * KG_PER_LB };
+}
+function saveBody({ cm, kg }) {
+  state.profile.heightCm = cm;
+  if (kg == null) return;
+  const today = dayKey(), w = state.profile.weights, last = w.at(-1);
+  if (last && Math.abs(last.kg - kg) < 0.05) return; // unchanged (allowing for lb rounding)
+  if (last?.d === today) last.kg = kg; else w.push({ d: today, kg });
 }
 
 /* ---------------- Day rollover & penalties ---------------- */
@@ -367,6 +470,13 @@ function nextModal() {
 /* ---------------- Rendering ---------------- */
 function render() {
   const view = $('#view');
+  if (ui.assess) {
+    $('#tabbar').classList.add('hidden');
+    $('#topInfo').innerHTML = '';
+    view.innerHTML = renderAssess();
+    renderSheet();
+    return;
+  }
   if (!state) {
     $('#tabbar').classList.add('hidden');
     $('#topInfo').innerHTML = '';
@@ -395,6 +505,58 @@ function renderAwaken() {
   </div></div>`;
 }
 
+function renderAssess() {
+  const a = ui.assess, v = a.v;
+  const input = (key, label, ph, dec) => `<label class="field"><span>${label}</span>
+    <input type="number" data-assess="${key}" inputmode="${dec ? 'decimal' : 'numeric'}" min="0" step="any" placeholder="${ph}" value="${esc(v[key] ?? '')}"></label>`;
+  if (a.step === 'body') {
+    const imp = a.units === 'imperial';
+    return `<section class="panel">
+      <div class="panel-head"><span class="sys-tag">Profile</span></div>
+      <h2 class="title">Player Data</h2>
+      <p class="sub">Only for you. It stays on this device and doesn't change your quests.</p>
+      <label class="field"><span>Units</span><select data-assess-units>
+        <option value="metric" ${imp ? '' : 'selected'}>Metric (cm, kg)</option>
+        <option value="imperial" ${imp ? 'selected' : ''}>Imperial (ft, lb)</option></select></label>
+      ${imp ? `<div class="grid2">${input('ft', 'Height (ft)', '5')}${input('in', 'Height (in)', '9', true)}</div>${input('lb', 'Weight (lb)', '155', true)}`
+        : input('cm', 'Height (cm)', '175', true) + input('kg', 'Weight (kg)', '70', true)}
+      <button class="btn primary block" data-action="assess-body">${a.only ? 'Save' : 'Next'}</button>
+      <button class="btn ghost block" style="margin-top:8px" data-action="${a.only ? 'assess-cancel' : 'assess-skip-body'}">${a.only ? 'Cancel' : 'Skip this'}</button>
+    </section>`;
+  }
+  return `<section class="panel">
+    <div class="panel-head"><span class="sys-tag">Assessment</span></div>
+    <h2 class="title">Ability Test</h2>
+    <p class="sub">What can you do right now? Your quests will start from here. Leave anything you don't know blank, or enter 0 if you can't do it yet.</p>
+    ${TESTS.map(t => `<div class="test-row"><span><b>${t.name}</b><small>${t.ask}</small></span>
+      ${t.unit === 'sec' ? `<button class="btn sm ${a.timer ? 'danger' : ''}" data-action="assess-timer" id="assessTimer">${a.timer ? '■ 0s' : '▶ Time it'}</button>` : ''}
+      <input type="number" data-assess="${t.id}" aria-label="${t.name}: ${t.ask.toLowerCase()} (${t.unit})" inputmode="${t.unit === 'km' ? 'decimal' : 'numeric'}" min="0" step="any" placeholder="?" value="${esc(v[t.id] ?? '')}"><em>${t.unit}</em></div>`).join('')}
+    <p class="note">Testing now? Warm up first, and stop if anything hurts.</p>
+    <button class="btn primary block" data-action="assess-finish">Finish assessment</button>
+    <button class="btn ghost block" style="margin-top:8px" data-action="${a.retake ? 'assess-cancel' : 'assess-skip'}">${a.retake ? 'Cancel' : 'Skip and start as a beginner'}</button>
+  </section>`;
+}
+
+function renderProfile() {
+  const p = state.profile, kg = latestWeight(), first = p.weights[0]?.kg;
+  const change = p.weights.length > 1 ? kg - first : null;
+  const r = state.assessment?.results || {};
+  const tested = TESTS.filter(t => r[t.id] != null);
+  return `<section class="panel">
+    <p class="section-label">Profile · private</p>
+    <dl class="kv">
+      <dt>Height</dt><dd>${p.heightCm ? showHeight(p.heightCm) : '—'}</dd>
+      <dt>Weight</dt><dd>${kg ? showWeight(kg) : '—'}${change != null ? ` <small class="dim">${change < 0 ? '−' : '+'}${showWeight(Math.abs(change))} since ${p.weights[0].d}</small>` : ''}</dd>
+      ${tested.map(t => `<dt>${t.name}</dt><dd>${fmt(r[t.id])} ${t.unit}</dd>`).join('')}
+    </dl>
+    <p class="note" style="margin-top:10px">${state.assessment ? `Assessed ${state.assessment.date}. ` : ''}Stored only on this device, and in any backup you export.</p>
+    <div class="row">
+      <button class="btn sm" data-action="edit-body">Edit body data</button>
+      <button class="btn sm" data-action="assess">${state.assessment ? 'Retake assessment' : 'Take assessment'}</button>
+    </div>
+  </section>`;
+}
+
 function questCard(q) {
   const pct = Math.min(100, (q.progress / q.target) * 100);
   const c = q.penalty ? 'var(--danger)' : STATS[q.stat].color;
@@ -413,7 +575,8 @@ function renderQuests() {
   const banner = d.cleared ? `<div class="banner">✓ Daily quest cleared · streak ${state.streak}</div>`
     : d.rest ? `<div class="banner rest">Rest day · streak protected</div>` : '';
   const xpTotal = d.quests.reduce((a, q) => a + q.xp, 0);
-  return `${banner}
+  const prompt = state.assessment ? '' : `<button class="btn block" style="margin-bottom:12px" data-action="assess">◈ Take the assessment to match quests to your level</button>`;
+  return `${banner}${prompt}
   <section class="panel ${d.quests.some(q => q.penalty && !q.done) ? 'danger' : ''}">
     <div class="panel-head"><span class="sys-tag">Quest Info</span></div>
     <h2 class="title">Daily Quest</h2>
@@ -466,7 +629,7 @@ function renderSheet() {
     <div class="big-num">${q.unit === 'check' ? (q.done ? '✓' : '—') : fmt(q.progress)}
       ${q.unit === 'check' ? '' : `<small>/ ${fmt(q.target)} ${esc(unit.label)}</small>`}</div>
     <div class="bar" style="margin:12px 0 4px"><i style="width:${pct}%"></i></div>
-    <p class="note" style="text-align:center">${q.penalty ? 'No XP. Required to clear today.' : `Reward: +${q.xp} XP · ${STATS[q.stat].abbr} +1`}</p>
+    <p class="note" style="text-align:center">${q.penalty ? 'No XP. Required to clear today.' : `Reward: +${q.xp} XP · ${STATS[q.stat].abbr} +1`}${q.unit === 'reps' && !q.done ? '<br>Split it into as many sets as you need.' : ''}</p>
     ${controls}
     ${!locked && !q.penalty && q.progress === 0 && state.today.rerolls > 0 ? `<button class="btn ghost block" style="margin-top:8px" data-action="reroll">↻ Reroll this quest (${state.today.rerolls} left)</button>` : ''}
   </div>`;
@@ -507,6 +670,7 @@ function renderStatus() {
     ${state.points > 0 ? `<div class="points">Available ability points: ${state.points}</div>
       <p class="note" style="text-align:center;margin-bottom:0">Higher stats make that stat's quests harder — and worth more XP.</p>` : ''}
   </section>
+  ${renderProfile()}
   <section class="panel">
     <p class="section-label">Titles</p>
     <div class="title-list">${TITLES.map(t => `<div class="title-item ${state.titles.includes(t.id) ? '' : 'locked'}">
@@ -611,6 +775,8 @@ function renderSettings() {
 
 /* ---------------- Clock / timers ---------------- */
 function tickClock() {
+  const at = $('#assessTimer');
+  if (at && ui.assess?.timer) at.textContent = `■ ${Math.floor((Date.now() - ui.assess.timer) / 1000)}s`;
   if (!state) return;
   const c = $('#clock');
   if (c) {
@@ -635,16 +801,83 @@ function checkRollover() {
 /* ---------------- Events ---------------- */
 const currentQuest = () => state.today.quests.find(q => q.id === ui.sheet);
 
+function finishAssessment(results) {
+  const a = ui.assess;
+  if (!a.retake) {
+    state = newState(a.name);
+    state.settings.units = a.units;
+    saveBody(a.body);
+    log(`${a.name} has awakened.`);
+    try { navigator.storage?.persist?.(); } catch (e) { /* */ }
+  }
+  if (results) {
+    applyAssessment(results);
+    log(`Assessment complete. STR ${state.stats.str}, END ${state.stats.end}.`);
+  }
+  if (!state.today) state.today = generateDay(dayKey());
+  ui.assess = null; ui.tab = 'quests';
+  window.scrollTo(0, 0);
+  if (results) {
+    const rows = TESTS.filter(t => results[t.id] > 0).map(t => `<div>${t.name} <span>${fmt(targetFor(tplById(t.id)))} ${t.unit} a day</span></div>`).join('');
+    showModal({ tag: 'Assessment', title: 'Ability Measured',
+      body: `Your quests now start from your real level.<div class="rewards"><div>Strength <span>${state.stats.str}</span></div>
+        <div>Endurance <span>${state.stats.end}</span></div>${rows}</div>` });
+  }
+  if (!a.retake) showModal({ tag: 'Quest Info', title: 'Daily Quest Arrived', body: 'Your first daily quest is ready. Tap a quest to log your progress.' });
+  checkClear(); checkTitles(); save(); render();
+}
+
 const actions = {
   tab: el => { ui.tab = el.dataset.tab; window.scrollTo(0, 0); render(); },
   accept: () => {
     const name = ($('#playerName').value || '').trim() || 'Player';
-    state = newState(name);
-    state.today = generateDay(dayKey());
-    log(`${name} has awakened.`);
-    try { navigator.storage?.persist?.(); } catch (e) { /* */ }
-    save(); render();
-    showModal({ tag: 'Quest Info', title: 'Daily Quest Arrived', body: 'Your first daily quest is ready. Tap a quest to log your progress.' });
+    ui.assess = { step: 'body', name, units: 'metric', v: {}, body: { cm: null, kg: null } };
+    window.scrollTo(0, 0); render();
+  },
+  assess: () => {
+    const v = {};
+    for (const [k, n] of Object.entries(state.assessment?.results || {})) v[k] = String(n);
+    ui.sheet = null;
+    ui.assess = { step: 'tests', retake: true, v };
+    window.scrollTo(0, 0); render();
+  },
+  'edit-body': () => {
+    const units = state.settings.units;
+    ui.assess = { step: 'body', only: true, units, v: bodyToFields(state.profile.heightCm, latestWeight(), units) };
+    window.scrollTo(0, 0); render();
+  },
+  'assess-cancel': () => { ui.assess = null; window.scrollTo(0, 0); render(); },
+  'assess-skip-body': () => { ui.assess.step = 'tests'; window.scrollTo(0, 0); render(); },
+  'assess-body': () => {
+    const a = ui.assess, body = bodyFromFields(a.v, a.units);
+    if (body.cm != null && !(body.cm >= 50 && body.cm <= 275)) { toast('Check your height.'); return; }
+    if (body.kg != null && !(body.kg >= 20 && body.kg <= 500)) { toast('Check your weight.'); return; }
+    if (a.only) {
+      state.settings.units = a.units; saveBody(body);
+      ui.assess = null; save(); render(); toast('Profile saved.');
+      return;
+    }
+    a.body = body; a.step = 'tests';
+    window.scrollTo(0, 0); render();
+  },
+  'assess-timer': () => {
+    const a = ui.assess;
+    if (a.timer) { a.v.plank = String(Math.floor((Date.now() - a.timer) / 1000)); a.timer = null; }
+    else a.timer = Date.now();
+    render(); tickClock();
+  },
+  'assess-skip': () => finishAssessment(null),
+  'assess-finish': () => {
+    const results = {};
+    if (ui.assess.timer) { toast('Stop the plank timer first.'); return; }
+    for (const t of TESTS) {
+      const n = num(ui.assess.v[t.id]);
+      if (n == null) continue;
+      if (n < 0 || n > t.max) { toast(`Check your ${t.name.toLowerCase()} result.`); return; }
+      results[t.id] = t.unit === 'km' ? n : Math.round(n);
+    }
+    if (!Object.keys(results).length) { toast('Enter at least one result, or go back without it.'); return; }
+    finishAssessment(results);
   },
   open: el => { ui.sheet = el.dataset.id; renderSheet(); tickClock(); },
   'close-sheet': () => { ui.sheet = null; renderSheet(); },
@@ -726,8 +959,17 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && ui.sheet) actions['close-sheet']();
 });
 
+document.addEventListener('input', e => {
+  if (ui.assess && e.target.dataset.assess) ui.assess.v[e.target.dataset.assess] = e.target.value;
+});
+
 document.addEventListener('change', e => {
   const el = e.target;
+  if (ui.assess && 'assessUnits' in el.dataset) {
+    const a = ui.assess, b = bodyFromFields(a.v, a.units);
+    a.units = el.value; a.v = bodyToFields(b.cm, b.kg, a.units);
+    render(); return;
+  }
   if (!state) return;
   if (el.dataset.toggle) {
     state.toggles[el.dataset.toggle] = el.checked;
@@ -749,8 +991,7 @@ $('#importFile').addEventListener('change', async e => {
   try {
     const data = JSON.parse(await f.text());
     if (!data || !data.stats || typeof data.level !== 'number') throw new Error('bad file');
-    state = Object.assign(newState(data.name || 'Player'), data);
-    state.settings = Object.assign(newState('').settings, data.settings);
+    state = upgrade(data);
     syncDay(); save(); render(); toast('Save data imported.');
   } catch (err) { toast('That file is not a valid save.'); }
 });
@@ -762,7 +1003,7 @@ setInterval(checkRollover, 30000);
 /* ---------------- Boot ---------------- */
 state = load();
 if (state) {
-  state.settings = Object.assign(newState('').settings, state.settings);
+  state = upgrade(state);
   syncDay();
   checkTitles();
 }
