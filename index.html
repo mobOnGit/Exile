@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05070d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="A personal leveling system: daily progressive quests that train Strength, Endurance, Intelligence and Resilience.">
+  <title>Exile System</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">◆</span> SYSTEM</div>
+      <div id="topInfo" class="top-info"></div>
+    </header>
+    <main id="view"></main>
+    <nav class="tabbar" id="tabbar">
+      <button data-action="tab" data-tab="quests"><span class="ti">⚔</span>Quests</button>
+      <button data-action="tab" data-tab="status"><span class="ti">◈</span>Status</button>
+      <button data-action="tab" data-tab="log"><span class="ti">▦</span>Records</button>
+      <button data-action="tab" data-tab="settings"><span class="ti">⚙</span>System</button>
+    </nav>
+  </div>
+  <div id="sheet" class="sheet hidden" aria-modal="true" role="dialog"></div>
+  <div id="modal" class="modal hidden" aria-modal="true" role="dialog"></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+  <script src="app.js"></script>
+</body>
+</html>
