@@ -1,239 +1,284 @@
 # Drunken Goddess Reflux: mechanics research
 
-Reference notes for designing an original Roblox game with a similar feel. Researched 2026-12-29.
+Reference notes for designing an original Roblox game with a similar feel. Researched 2026-12-29; the game was at Ver. 1.0.2.
 
-**How far to trust this.** It was compiled from search summaries of fan wikis, guides, reviews and Roblox policy pages. The pages themselves were not opened, and nobody has checked the numbers in the game.
+**How far to trust this**
 
-- ✅ several sources agree
-- ⚠️ one source, or sources conflict
+- ✅ from the developer's own guide, store page or patch notes, or from Roblox's docs
+- 🟢 from detailed Steam player guides that I read in full
+- ⚠️ from search summaries of fan wikis, or sources conflict
 - ❓ unknown, or my own inference
+
+Nobody has checked these numbers in the game itself.
 
 ## 1. Overview
 
 | | |
 |---|---|
-| Premise | Shot-glass Russian roulette against Femme Soule, the demon of alcohol, in Pandemonium, a bar in Hell. Lose and you become her companion. |
-| Genre | Single-player card and luck duel with light roguelike progression |
-| Developer / publisher | Alliance Arts and WHO YOU / Alliance Arts |
-| Release | December 8, 2026, Steam, $4.99 |
-| Japanese title | Pukey Goddess Shot Trick |
+| Premise | Shot-glass Russian roulette against Femme Soule, the demon of drink, in a bar in Hell ✅ |
+| Genre | Single-player card and luck duel with light roguelite progression ✅ |
+| Made by | Alliance Arts and WHO YOU (director Fuyuki Hayashi) ✅ |
+| Release | December 8, 2026 on Steam, $4.99 ✅ |
+| Also called | Pukey Goddess Shot Trick |
+| Reception | 95% positive from 17,012 English reviews; 3 million sold by December 21 ✅ |
 | Length | About 2–3 hours to a first ending ⚠️ |
-| Reception | 96% positive on Steam, Metascore 80 from 9 reviews. Sales reports range from 2 to 3 million+ after two weeks. |
 
-**The hook:** being drunk is both your health bar and your power bar. Stronger cards need higher intoxication, but reaching your limit loses the match.
+**The hook:** being drunk is both your danger meter and your power meter. Stronger card effects need higher intoxication, but reaching your limit loses the match.
 
 ## 2. Structure
 
 ```text
 Story (4 levels)
-└─ Level: win 3 matches to clear
-   └─ Match ("showdown"): repeat turns until someone reaches their max
+└─ Level: win 3 rounds to clear it
+   └─ Round (one match): repeat turns until someone reaches their max
       └─ Turn: 3 glasses, you drink one, Femme drinks another
-   └─ Between matches: explore the bar, find and buy souls, talk to Femme
+   └─ After each match: explore the bar (win) or the restroom (loss)
 After the story: 99 Showdowns in Hell
 ```
 
 ## 3. How a turn works
 
-1. **Lineup.** Three drinks are shown with their strengths (ABV).
-2. **Lock In or Change.** Lock In accepts the lineup. Change rerolls it. The first Change each turn is free ✅. Later ones cost coins: a base of 50, each costing one step more than the last, resetting next turn ⚠️.
-3. **Shuffle.** The glasses are mixed. You know which three strengths are on the table, but not which glass is which ✅.
-4. **Cards.** Play any cards you qualify for. Some send you straight to glass selection, so they must be played last ✅.
-5. **Choose.** You pick first, then Femme takes one of the other two (most sources; ⚠️ some differ).
-6. **Drink.** Each drink's ABV is added to that drinker's intoxication.
-7. **Check for a win.** If nobody has hit their max, a new turn starts.
+1. **Draw.** You get a card for each glass you drank, based on what it was ✅.
+2. **Lineup.** Three drinks appear with their strengths (ABV). Choose **Lock In** or **Change** ✅. The first Change each turn is free.
+3. **Shuffle.** The glasses are mixed and hidden ✅. You know which three strengths are out, but not where.
+4. **Cards.** Play as many as you like, if you meet their required intoxication ✅. Cards marked "Go straight to glass selection" end this step, so play them last.
+5. **Choose.** You pick one glass, then Femme picks from the rest ✅.
+6. **Drink.** Each drink's ABV is added to that drinker's intoxication ✅.
+7. **Check for a result.** If nobody reached their max, start a new turn.
 
-❓ How Femme chooses her glass (random, or weighted by difficulty) is not documented.
+**Change cost** 🟢: each paid Change costs one step more than the last and resets next turn. The step is 10 / 20 / 30 / 40 coins on story levels 1–4. In 99 Showdowns it is 50 for the first 10 rounds, then 60.
 
-### Winning and losing
+❓ How Femme picks her glass isn't documented. Some players think strong drinks have visual or audio tells, which is unproven.
+
+### Winning and losing ✅
 
 | Result | Condition |
 |---|---|
-| Win | Femme reaches **or** passes her max while you stay below yours ✅ |
-| Loss | You reach **or** pass your max. Landing on it exactly counts ✅ |
-| Draw | Both reach max on the same turn; the match restarts ✅ |
-| Overkill | Femme ends 10 or more over her max. Pays extra coins and opens story events ✅ |
+| Win | Only Femme reaches or passes her max |
+| Loss | Only you reach or pass your max. **Landing on it exactly counts** |
+| Draw | Both reach it on the same turn; play again |
+| Overkill | Femme ends 10 or more over her max. Pays extra coins |
 
-A loss costs one candle (life). A loss with no candles left is the PERDITION game over. One source says your level and coins carry over ⚠️.
+- The most you can safely drink is `max − current − 1`.
+- In a draw you keep your cards 🟢.
+- A loss costs one candle (life). You start with none, and a loss with none left is Game Over ✅.
+- Level and coins survive Game Over ✅. Choosing New Game resets the story and keys 🟢.
 
-## 4. Drinks (12)
+## 4. Drinks (12) 🟢
 
-| Drink | ABV | How you get it |
-|---|---|---|
-| Hellmouth | 1 | Start |
-| Hellquila | 5 | Start |
-| Water | −3 (never below 0) | Water Chaser or Armageddon rule, or Heaven or Hell card |
-| Hellspirytus | 9 | Hellspirytus or Armageddon rule, or Heaven or Hell card |
-| Astaquila | Femme's intoxication after it is halved | Astaquila rule |
-| Lucifabsinthe | 1 | Prideful Soul I |
-| Belphemead | 1 | Slothful Soul I |
-| Asmoretto | 1 | Lustful Soul I |
-| Satavodka | 5 | Wrathful Soul I |
-| Mammotreau | 5 | Greedy Soul I |
-| Leviavit | 5 | Envious Soul I |
-| Beelzebourbon | 5 | Gluttonous Soul I ❓ (name inferred) |
-
-The last seven are **House Specials**. Drinking one gives you its matching card.
-
-## 5. Cards ("Drunken Deception", 12)
-
-- Each card needs a **minimum intoxication**. It is a threshold, not a cost, so nothing is spent ✅.
-- Cards have four levels (1, 2, 3, MAX). How drunk you are decides which unlocked level you get ⚠️.
-- Usual thresholds are **2 / 14 / 26 / 38** ✅. Check and Doping use **1 / 13 / 25 / 37** ⚠️.
-- You can play several cards per turn if you meet their thresholds ⚠️.
-
-| Card | Source | Effect | Upgrades |
+| Drink | ABV | Comes from | Card it gives |
 |---|---|---|---|
-| **Check** | Basic | Reveals a glass | Adds a chance to reveal another: 30%, 60%, then 90% ⚠️ |
-| **Cool Off** | Basic | −8 intoxication, but also −3 max | Max penalty falls to −2, then −1. MAX may heal 10 ⚠️ |
-| **Double-Fist** | Basic | You drink two glasses. Goes straight to selection | Chance to halve their ABV: 10%, 25%, 50% ⚠️ |
-| **Heaven or Hell** | Lucifabsinthe | A coin flip turns one glass into Water (−3) or Hellspirytus (9) | Coin spins slower, so it can be timed: 50%, 25%, 10% speed ✅ |
-| **Bell of Confusion** | Belphemead | Femme drinks two glasses | Fail chance falls: 30%, 10%, then never. Its thresholds conflict ⚠️ |
-| **Breakthrough** | Satavodka | Smashes a glass and skips your turn | Gives Check cards: 50% chance, 1, then 2 ⚠️ |
-| **Demon's Blessing** | Mammotreau | Multiplies one glass's ABV | ×2, ×3, ×4, ×5 ✅ |
-| **Resetting Shot** | Leviavit | Swaps your hand for new cards | Per-level details conflict ⚠️ |
-| **Pukey Kiss** | Asmoretto | Sends all intoxication you gain this turn to Femme. Your hand is empty after the next draw | Needs your max −4, rising to max −1. Adds Check cards ⚠️ |
-| **Doping** | Beelzebourbon ❓ (by elimination) | Gives one Demon's Liver per glass you drink | Better Demon's Liver |
-| **Demon's Liver** | From Doping | While held, reduces ABV you take by 1–4. Lasts about two turns ⚠️ | |
-| **Bad Buzz** | ❓ | A status card; effect not found | |
+| Hellmouth | 1 | Start | Basic card |
+| Hellquila | 5 | Start | Basic card |
+| Water | −3 | Water Chaser or Armageddon rule, Heaven or Hell card | Basic card |
+| Hellspirytus | 9 | Hellspirytus or Armageddon rule, Heaven or Hell card | Basic card |
+| Astaquila | Half of Femme's intoxication | Astaquila rule | Basic card |
+| Lucifabsinthe | 1 | Prideful Soul I | Heaven or Hell |
+| Belphemead | 1 | Slothful Soul I | Bell of Confusion |
+| Asmoretto | 1 | Lustful Soul I (after first visiting Femme's room) | Pukey Kiss |
+| Satavodka | 5 | Wrathful Soul I | Breakthrough |
+| Mammotreau | 5 | Greedy Soul I | Demon's Blessing |
+| Leviavit | 5 | Envious Soul I (after four other Sin Soul I's) | Resetting Shot |
+| Beelzebourbon | 5 | Gluttonous Soul I | Doping |
+
+- The last seven are **House Specials**. You only get the card if **you** drink it, not Femme. It arrives with your next draw.
+- Basic cards are Check, Double-Fist and Cool Off, with reported odds of 70% / 20% / 10% ⚠️.
+
+## 5. Cards ("Drunken Deception")
+
+- Required intoxication is a **threshold, not a cost**. Nothing is spent 🟢.
+- Your intoxication also decides **which level** of the card you get. A MAX card played while less drunk gives a weaker effect ✅.
+- Higher levels must first be unlocked with souls ✅.
+
+Values are Lv 1 / 2 / 3 / MAX 🟢:
+
+| Card | Needs | Effect | Ends card step? |
+|---|---|---|---|
+| **Check** | 1 / 13 / 25 / 37 | Shows one glass; 0 / 30 / 60 / 90% chance to show a second | No |
+| **Double-Fist** | 2 / 14 / 26 / 38 | You drink two glasses you choose; 0 / 10 / 25 / 50% chance to halve them | Yes |
+| **Cool Off** | 2 / 14 / 26 / 38 | −8 / 8 / 8 / 10 intoxication, but −3 / 2 / 1 / 1 max for the rest of the run | No |
+| **Heaven or Hell** | 2 / 14 / 26 / 38 | Coin flip turns a glass into Water or Hellspirytus. Coin speed 100 / 50 / 25 / 10%, so it may be timeable ⚠️ | No |
+| **Resetting Shot** | 2 / 14 / 26 / 38 | Swaps your hand for random cards; 0 / 25 / 50 / 100% chance of an extra Check | No |
+| **Breakthrough** | 2 / 14 / 26 / 38 | Smashes a glass and you don't drink; next draw adds 0 / 50% chance of 1 / 1 / 2 Checks | Yes |
+| **Demon's Blessing** | 10 / 22 / 34 / 46 | Multiplies a glass by 2 / 3 / 4 / 5. Stacks, up to 99 ABV | No |
+| **Bell of Confusion** | 10 / 22 / 34 / 46 | Femme drinks two glasses; fails 50 / 30 / 10 / 0% | Yes |
+| **Doping** | 1 / 13 / 25 / 37 | Gives Demon's Liver cards based on glasses drunk (exact count unclear ⚠️) | No |
+| **Pukey Kiss** | Your max minus 4 / 3 / 2 / 1 | Femme takes what you would gain this turn. Next hand is empty, or 1 / 2 / 3 Checks | Yes |
+
+**Status cards** work just by being in your hand, for 2 turns:
+
+| Card | From | Effect |
+|---|---|---|
+| **Demon's Liver** | Doping | Each glass counts 1 / 2 / 3 / 4 less |
+| **Bad Buzz** | Hangover rule | Each glass counts 1 / 2 / 3 / 4 more |
+
+### Combos that make it fun 🟢
+
+- **Setup and punish:** Check, then Blessing on the strongest glass, then Bell so Femme drinks two.
+- **Stick her with it:** put everything into one glass, then Double-Fist the two weak ones.
+- **Reversal:** Blessing on a huge glass, then Pukey Kiss and drink it yourself, so she takes it.
+- **Emergency heal:** Blessing also multiplies Water.
 
 ## 6. Femme's Deception: changing rules (15)
 
-Every **third glass Femme drinks**, she proposes a rule. Accept it, or pay **100–350 coins** to change it ✅. Up to two can be active at once ⚠️.
+Every time Femme drinks **3 glasses**, she proposes a rule. Accept it for free, or pay to swap it ✅. From story level 2, two can be active at once 🟢. Swapping costs about 100–350 coins ⚠️.
 
-| Rule | Effect |
-|---|---|
-| Double | ABV, coins earned and spent, and progress to the next rule are doubled |
-| Triple | ABV and coins are tripled; another rule comes next turn |
-| Hellspirytus | Adds Hellspirytus (9) to the drinks ❓ (inferred) |
-| Water Chaser | Adds Water (−3) to the drinks |
-| Armageddon | Only Water and Hellspirytus are poured |
-| Sudden Death | Only drinks of ABV 5 or more are poured |
-| Brain Fog | Every card needs +20 intoxication |
-| Chaos Trick | Every card in your hand becomes a random one |
-| Limit | Only one random type of card can be used this turn |
-| Trick Tax | Each card played costs 100 coins |
-| Last Call | Only an Overkill beats Femme; otherwise she resets to her max −6 |
-| Demon's Decree | Femme's drinks lower her intoxication instead of raising it |
-| Astaquila | Halves Femme's intoxication and adds Astaquila with that ABV |
-| Femme's Blessing | Your max drops by 10 unless your drink is stronger than hers |
-| ❓ 15th rule | Not identified |
+| Rule | Effect | Story levels |
+|---|---|---|
+| Double | Doubles ABV, coins earned and spent, and progress to the next rule | ❓ |
+| Triple | Triples ABV and coins; another rule comes next turn | ❓ |
+| Water Chaser | Adds Water to the drinks | 1–2 🟢 |
+| Hellspirytus | Adds Hellspirytus to the drinks | 1 🟢 |
+| Armageddon | Only Water and Hellspirytus | 3+ 🟢 |
+| Sudden Death | Only ABV 5 or higher | ❓ |
+| Brain Fog | Every card needs +20 intoxication 🟢 | Conflicting |
+| Chaos Trick | Your hand becomes random cards | All ⚠️ |
+| Limit | Only one random card type can be used each turn | 3+ ⚠️ |
+| Trick Tax | Each card played costs 100 coins | 2+ ⚠️ |
+| Last Call | Only an Overkill beats Femme; otherwise she drops to 6 below her max | ❓ |
+| Demon's Decree | Femme's drinks lower her intoxication | ❓ |
+| Astaquila | Halves Femme's intoxication and serves that amount as a drink 🟢 | 4, or 3 with the Goddess Fragment 🟢 |
+| Femme's Blessing | Your max drops by 10 if your drink is weaker than hers 🟢 | 4+ 🟢 |
+| Hangover | Turns one of your cards into Bad Buzz 🟢 | 4+ 🟢 |
 
-Tougher rules unlock at later story levels; sources disagree on which level gets which.
+Effects without a 🟢 are ⚠️. One source disagrees about Last Call.
 
 ## 7. Coins
 
-**Lineup reward ⚠️ (detailed formula from one source, partly matched by another):**
+**Earned from ✅:** the drink combination each turn, winning or drawing, Overkills, discarding cards over your hand limit, and finding the bunny (50 coins 🟢).
+
+**Spent on ✅:** Changes, swapping Femme's rules, and souls.
+
+**Combination reward ⚠️:**
 
 ```text
 (sum of the 3 ABVs + 5 per House Special) × match bonus, rounded down
 match bonus: 1.5 if two ABVs match, 2 if all three match
 ```
 
-Example: Hellspirytus, Hellmouth, Hellmouth = (9 + 1 + 1) × 1.5 = 16 coins.
+Example: 9 + 1 + 1 = 11, × 1.5 = 16 coins. Riskier lineups pay more.
 
-- **Also earned from:** match wins, Overkills, discarded extra cards and hidden finds. Exact amounts not found.
-- **Spent on:** Changes, changing Femme's rules, souls and Trick Tax.
+❓ Exact payouts for wins and Overkills weren't found.
 
-This makes risky lineups pay more, so a safe reroll has a real price.
+## 8. Souls: upgrades (54)
 
-## 8. Souls: permanent upgrades (54)
-
-Found while exploring between matches, then bought and swallowed.
+Blue glowing objects around the bar after a win. Pay to "Swallow" one ✅.
 
 | Type | Count | Price | Effect |
 |---|---|---|---|
-| Sin Souls | 35 (7 sins × 5 tiers) | 50 | I: unlocks the drink and card. II–IV: card levels 2, 3, MAX. V: that drink appears more often |
-| Virtue Souls | 7 | 50 | +5 max intoxication each: Benevolent, Hopeful, Faithful, Just, Prudent, Courageous, Disciplined |
-| Lost Souls | 3 | 50 or 10 ⚠️ | Raise Check, Cool Off and Double-Fist to levels 2, 3, MAX |
-| Cursed Souls | 3 | 10 | +5, +8, +12 max intoxication, but tied to bad endings ⚠️ |
-| One-round souls | 4 | 50 | Drunkard's: +6 max next round. Blessed: more starting cards next round. Miser's: more coins ❓. Fourth not found |
-| Key Souls | 2 | Free | Silver and Golden: a key and +1 hand size each |
+| Sin Souls | 35 (7 sins × 5) | 50 | I: adds the drink. II–IV: card to Lv 2, 3, MAX. V: drink appears more often next round 🟢 |
+| Virtue Souls | 7 | 50 | +5 max each: Benevolent, Hopeful, Faithful, Just, Prudent, Courageous, Disciplined 🟢 |
+| Lost Souls | 3 | 50, or 10 ⚠️ | Raise Check, Double-Fist and Cool Off together 🟢 |
+| Cursed Souls | 3 | 10 🟢 | More max (+5 / +8 / +12 ⚠️). Found in the restroom mirror, one per loss. Holding all three changes an ending 🟢 |
+| Key Souls | 2 | Free 🟢 | Silver and Golden: a story key and +1 hand size each |
+| **One-round souls** | 4 | 50 🟢 | See below |
+
+One-round souls 🟢:
+
+- **Blessed:** one more starting card, and cards need 3 less intoxication
+- **Drunkard's:** +6 max
+- **Miser's:** double coins
+- **Intolerant:** one more free Change each turn
 
 ## 9. Player level
 
-Drinking gives XP. Player level is separate from story level.
+All intoxication you drink becomes XP, **win or lose** ✅. It is separate from story level and caps at 20.
 
-| Reward | When |
+| Player level | Reward |
 |---|---|
-| Max intoxication | 15 at level 1, +1 per level, 34 at level 20 ✅ |
-| Hand size | 2 at start, 3 at Lv 2, 4 at Lv 6, 5 at Lv 11, 6 at Lv 16, 7 at Lv 20 ⚠️ |
-| Candles (lives) | Lv 3, 6 and 10 ✅ |
-| Starting cards | 1 at Lv 6, 2 at Lv 15 ⚠️ |
-| XP to level 20 | 125 on Normal, 191 on Hard ⚠️ |
+| Every level | +1 max intoxication (15 at Lv 1, 34 at Lv 20) 🟢 |
+| 2 | Hand size 3, up from 2 🟢 |
+| 3 | 1 candle ✅ |
+| 6 | 2 candles, and start each match with 1 card ✅ |
+| 10 | 3 candles ✅ |
+| 15 | Start each match with 2 cards ✅ |
 
-## 10. Story levels
+Hand size keeps growing, reportedly 4 at Lv 6, 5 at Lv 11, 6 at Lv 16 and 7 at Lv 20 ⚠️. Level 20 takes 125 XP on Normal, or 191 on a harder setting ⚠️.
 
-| Level | Femme's max (matches 1 / 2 / 3) ⚠️ | Notable event |
+## 10. Story
+
+| Level | Femme's max, rounds 1 / 2 / 3 ⚠️ | What happens 🟢 |
 |---|---|---|
-| 1 | 6 / 12 / 18 | Silver Soul and Key at the wall mirror |
-| 2 | 36 / 42 / 48 | Golden Soul and Key at the same mirror |
-| 3 | 66 / 72 / 78 | Femme swallows both keys; the exit door can end the story early |
+| 1 | 6 / 12 / 18 | Three wins: Silver Key at the wall mirror |
+| 2 | 36 / 42 / 48 | Three wins: Golden Key at the same mirror |
+| 3 | 66 / 72 / 78 | Femme swallows both keys; three wins get them back |
 | 4 | 108 / 138 / 168 | Final choice: Close Hell or Keep Toasting |
 
-- **Exploring:** the bar includes a wall mirror, a restroom with a painting and stairs, an exit door and Femme's private room. Overkill wins are linked to the private room.
-- **Goddess Fragment (third key):** use Pukey Kiss and win that same match.
+### Exploring 🟢
+
+- **After a win:** walk the bar to find souls, notes, paintings, the wall mirror and Femme's room behind the counter. Sit on the stool to talk to Femme and play again.
+- **After a loss with a candle:** you wake in the restroom, with its mirror, a painting and stairs back up.
+- **Black bunny:** appears at random; gives 50 coins and a story hint.
+- **Femme's room:** opens after an Overkill win from level 3.
+- **Goddess Fragment:** the third key. Win any match in which you used Pukey Kiss.
 
 ### 99 Showdowns in Hell
 
-- Unlocks after the PARADISE LOST ending.
-- Start at player level 1 with 300 coins, 15 max and no candles. One loss ends the run ⚠️.
-- Tip 400 coins to skip 5 rounds, or 800 to skip 10 ✅.
-- Femme's max grows to 258 or 387 by round 99, depending on the source ⚠️.
+- Unlocked by the PARADISE LOST ending 🟢.
+- You start at player level 1 with 300 coins, 15 max and no candles ⚠️.
+- Pay 400 coins to skip 5 rounds, or 800 to skip 10 🟢.
+- Femme's max by round 99 is reported as 258 or 387 ⚠️.
 
 ## 11. Endings (11)
 
-| Ending | Type | Trigger |
+| Ending | Type ✅ | How 🟢 |
 |---|---|---|
-| Perdition | Bad | Lose with no candles left |
-| Lussuria | Bad | Enter Femme's private room three times |
-| Pandora's Box | Bad | Interact with the box ⚠️ |
-| Cocytus | Bad | Open the door holding all three Cursed Souls |
-| Behold, Hell Is Within You | Bad | Try to close Hell without the Fragment, or choose to fear reality |
-| Self-Pollution | Bad | Use Cool Off until your max reaches 0 |
-| Darling Died | Bad | Lose by Overkill with a candle left, then fall on the restroom stairs ⚠️ |
-| Riveder le Stelle | "True?" | Leave through the door with fewer than 3 Cursed Souls ⚠️ |
-| Goddess Regained | True | All three keys, clear Level 4, Close Hell |
-| Paradise Lost | Happy | Same route, Keep Toasting |
-| A Toast to Hell | Happy, secret | Clear round 99 |
+| Perdition | Bad | Lose with no candles |
+| Darling Died | Bad | Lose by Overkill with a candle left, then a 50% chance to fall on the stairs |
+| Lussuria | Bad | Visit Femme's room three times |
+| Pandora's Box | Bad | Find three paintings in order: Femme's room, restroom, by the armor |
+| Self-Pollution | Bad | Lower your own max to 0 with Cool Off |
+| Cocytus | Bad | Win level 3, then open the door holding all 3 Cursed Souls |
+| Behold, Hell Is Within You | Bad | Choose to close Hell without the Fragment, or choose to fear reality |
+| Riveder le Stelle | True? | Win level 3, then open the door with fewer than 3 Cursed Souls |
+| Goddess Regained | True | Win level 4, choose Close Hell |
+| Paradise Lost | Happy | Win level 4, choose Keep Toasting |
+| A Toast to Hell | Happy | Clear round 99 |
 
-## 12. What reviewers said
+Many endings come from losing or misusing a card, so failure still reveals something new.
 
-- **Worked:** Femme's personality, voice and animation; the player's expressive hands; the music; tactical cards mixed with changing rules; losses that still feel entertaining.
-- **Didn't:** shallow long-term depth, too much luck in which drinks appear, repeated voice lines, and matches that blur together on the way to the best endings.
+## 12. What players and reviewers said
 
-## 13. Roblox constraints
+- **Worked ⚠️:** Femme's personality, voice and animation; expressive hand animations; the music; tactical cards mixed with changing rules.
+- **Didn't ⚠️:** shallow long-term depth, a lot of luck in which drinks appear, repeated voice lines, similar-feeling matches.
+- **Player requests 🟢:** explain the rules in the game, warn that Cool Off lowers your max permanently, stop card text covering the cards, and allow undo after moving on to glass selection.
 
-**Alcohol**
-- Roblox's creator docs put alcohol under the **Restricted** label: players must be age-checked 18+, and so must the creator.
-- The label must be granted **before** the content is added, and the questionnaire must disclose alcohol.
-- An original fictional theme (cursed potions, poison, hot sauce, slime) could reach a wider audience. ❓ I found no official ruling on potions that behave like alcohol, so avoid drunk-style effects and wording and check the questionnaire first.
+## 13. Roblox constraints ✅
 
-**Gambling**
-- Playable gambling, including simulated gambling, is banned. Coins here are earned and spent, not wagered. Keep it that way, and never sell random outcomes for Robux without checking the paid random item rules.
+From Roblox's content ratings page unless noted.
 
-**Copying**
-- Clones appeared on Roblox within a week of release, and some have reportedly been removed. The developers had already cancelled a demo over cloning fears.
-- Use original characters, art, music, names, card text and story. The general loop of hidden glasses and rising risk is a starting point; the exact card and rule set should be our own.
+| Topic | Rule | What it means for us |
+|---|---|---|
+| Alcohol | Only allowed in **Restricted** games: age-verified 18+ players. Bars must be disclosed too | A real drinking theme cuts off most players, and you would need to be verified 18+ |
+| Potions | Health or strength potions that don't mimic real drugs are not treated as drugs | A potion theme looks possible, but ❓ potions that act like alcohol aren't covered |
+| Gambling | Playable gambling, including simulated, is banned. It means exchanging money, Robux or in-game items of value for a game of chance | Never let players wager coins or items. ❓ Check that coin rewards for risky lineups are fine |
+| Sexual content | Not allowed. Romantic themes are only listed under Restricted | The original leans on both. Leave out the kiss, bedroom and one-night-stand parts |
+| Vomiting | Counts as crude humor and must be disclosed | Allowed, but it can raise the rating |
+| Paid items | Randomized rewards must follow the Randomized Virtual Items Policy | Sell cosmetics directly instead |
 
-## 14. Open questions
+**Copying:** the developers cancelled their public demo partly over fears of imitations ✅. Clones reached Roblox within a week, and some were reportedly removed ⚠️. Use original characters, art, music, names, text and story, and change the card and rule set enough that it's our own game.
 
-- How Femme picks her glass
-- Bad Buzz's effect, the 15th rule and the fourth one-round soul
-- Exact coin payouts for wins and Overkills
-- Resetting Shot and Bell of Confusion values per level
-- Which rules appear at which story level
+## 14. Still unknown
 
-The quickest way to settle these is the Steam guides below, or an hour of playing with notes.
+- How Femme chooses her glass
+- Exact coins for wins and Overkills
+- Cost and story level of several rules
+- Exactly how many Demon's Liver cards Doping gives
+
+Playing the game for an hour or two with notes would settle most of these.
 
 ## Sources
 
-- **Steam guides:** [cards](https://steamcommunity.com/sharedfiles/filedetails/?id=3853027718), [drinks, cards and endings](https://steamcommunity.com/sharedfiles/filedetails/?id=3855809992), [100% achievements](https://steamcommunity.com/sharedfiles/filedetails/?id=3853075165)
-- **Turns and rules:** [Wikily](https://wikily.gg/drunken-goddess-reflux/rules), [fan rules guide](https://drunkengoddessreflux-guide.wiki/guides/drunken-goddess-reflux-rules), [how to play](https://drunkengoddess.org/guides/start/how-to-play/), [all 15 rules](https://drunkengoddessguide.com/femmes-rules/)
-- **Cards:** [Destructoid](https://www.destructoid.com/all-cards-and-their-effects-in-drunken-goddess-reflux/), [Whisper of the House](https://www.whisperofthehouse.com/drunken-goddess-reflux/cards), [guidexon](https://guidexon.com/drunken-goddess-reflux-all-cards-effects/), [WikiTactics](https://drunkengoddess.wikitactics.com/cards/)
-- **Drinks and coins:** [WikiTactics](https://drunkengoddess.wikitactics.com/drinks/), [Showgamer](https://showgamer.com/en/guides/9308-vse-napitki-v-drunken-goddess-reflux-krepost-karty-i-effekty), [gameplay wiki](https://drunkengoddessreflux.org/wiki/gameplay/)
-- **Souls and levels:** [souls](https://goddessreflux.com/souls/), [levels](https://drunkengoddessguide.com/levels/), [beginner guide](https://drunken-goddess-reflux.com/beginner-guide/), [walkthrough](https://drunkengoddessguide.com/walkthrough/)
-- **99 Showdowns:** [bo3.gg](https://bo3.gg/games/articles/drunken-goddess-reflux-99-showdowns-in-hell-how-to-unlock-it-what-a-loss-does-and-how-femme-scales), [meowdb](https://meowdb.com/db/drunken-goddess-reflux/99-showdowns-in-hell)
-- **Endings:** [allthings.how](https://allthings.how/drunken-goddess-reflux-endings/), [Game Rant](https://gamerant.com/drunken-goddess-reflux-all-endings-how-get-them/)
-- **Reviews and facts:** [Metacritic](https://www.metacritic.com/game/drunken-goddess-reflux/), [Hardcore Gamer](https://hardcoregamer.com/review-drunken-goddess-reflux/), [Final Weapon](https://finalweapon.net/2026/12/14/drunken-goddess-reflux-indie-game-review/), [Wikipedia](https://en.wikipedia.org/wiki/Drunken_Goddess_Reflux), [PC Gamer on sales](https://www.pcgamer.com/games/strategy/after-cancelling-its-planned-demo-over-ai-cloning-fears-drunken-goddess-reflux-sells-more-than-3-million-copies-in-just-2-weeks/)
-- **Roblox:** [content maturity and compliance](https://create.roblox.com/docs/production/promotion/experience-guidelines), [content maturity labels](https://en.help.roblox.com/hc/en-us/articles/8862768451604-Content-Maturity-Ratings), [Dexerto on clones](https://www.dexerto.com/gaming/drunken-goddess-reflux-is-already-being-cloned-on-roblox-after-devs-copying-fears-3436451/)
+**Read directly**
+- [Developer's strategy guide](https://steamcommunity.com/app/4150720/discussions/0/564801369037611572/)
+- [Steam store page](https://store.steampowered.com/app/4150720/) and [patch notes and news](https://store.steampowered.com/feeds/news/app/4150720)
+- Steam player guides: [drinks, cards and endings](https://steamcommunity.com/sharedfiles/filedetails/?id=3855809992), [100% achievements](https://steamcommunity.com/sharedfiles/filedetails/?id=3853075165), [cards](https://steamcommunity.com/sharedfiles/filedetails/?id=3853027718)
+- [Roblox content ratings](https://create.roblox.com/docs/production/promotion/experience-guidelines)
+
+**Search summaries only**
+- Rules: [Drunken Goddess Guide](https://drunkengoddessguide.com/femmes-rules/), [pukeygoddess.wiki](https://pukeygoddess.wiki/femme-rules/), [Whisper of the House](https://www.whisperofthehouse.com/drunken-goddess-reflux/cards)
+- Coins: [gameplay wiki](https://drunkengoddessreflux.org/wiki/gameplay/), [WikiTactics](https://drunkengoddess.wikitactics.com/drinks/)
+- Souls and levels: [souls](https://goddessreflux.com/souls/), [beginner guide](https://drunken-goddess-reflux.com/beginner-guide/), [walkthrough](https://drunkengoddessguide.com/walkthrough/)
+- 99 Showdowns: [meowdb](https://meowdb.com/db/drunken-goddess-reflux/99-showdowns-in-hell), [bo3.gg](https://bo3.gg/games/articles/drunken-goddess-reflux-99-showdowns-in-hell-how-to-unlock-it-what-a-loss-does-and-how-femme-scales)
+- Reviews: [Metacritic](https://www.metacritic.com/game/drunken-goddess-reflux/), [Hardcore Gamer](https://hardcoregamer.com/review-drunken-goddess-reflux/), [Final Weapon](https://finalweapon.net/2026/12/14/drunken-goddess-reflux-indie-game-review/)
+- Clones: [Dexerto](https://www.dexerto.com/gaming/drunken-goddess-reflux-is-already-being-cloned-on-roblox-after-devs-copying-fears-3436451/), [GameTips](https://gametips.news/news/drunken-goddess-reflux-already-has-copycats-on-roblox)
